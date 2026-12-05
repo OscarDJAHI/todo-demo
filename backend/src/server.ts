@@ -17,6 +17,7 @@ export function buildApp(): FastifyInstance {
     process.env.CORS_ORIGIN ?? "http://localhost:5173";
   app.register(cors, {
     origin: allowedOrigin,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
   });
 
   // Initialise the database on startup
