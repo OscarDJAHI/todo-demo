@@ -1,5 +1,6 @@
 import Fastify, { FastifyInstance } from "fastify";
 import { getDatabase, closeDatabase } from "./db/init";
+import { taskRoutes } from "./routes/tasks";
 
 /**
  * Build and configure the Fastify application.
@@ -25,6 +26,9 @@ export function buildApp(): FastifyInstance {
   app.get("/health", async () => {
     return { ok: true };
   });
+
+  // Task CRUD routes
+  app.register(taskRoutes);
 
   return app;
 }
