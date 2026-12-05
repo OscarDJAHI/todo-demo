@@ -1,5 +1,7 @@
 import Fastify, { FastifyInstance } from "fastify";
+import cors from "@fastify/cors";
 import { getDatabase, closeDatabase } from "./db/init";
+import { taskRoutes } from "./routes/tasks";
 
 /**
  * Build and configure the Fastify application.
@@ -7,6 +9,13 @@ import { getDatabase, closeDatabase } from "./db/init";
 export function buildApp(): FastifyInstance {
   const app = Fastify({
     logger: true,
+  });
+
+  // CORS – allow the frontend origin in dev (default http://localhost:5173)
+  const allowedOrigin =
+    process.env.CORS_ORIGIN ?? "http://localhost:5173";
+  app.register(cors, {
+    origin: allowedOrigin,
   });
 
   // Initialise the database on startup
@@ -21,10 +30,27 @@ export function buildApp(): FastifyInstance {
     app.log.info("Database connection closed");
   });
 
+  // Structured request/response logging hook
+  app.addHook("onResponse", async (request, reply) => {
+    app.log.info(
+      {
+        method: request.method,
+        url: request.url,
+        statusCode: reply.statusCode,
+        body: request.body ?? null,
+        responseTime: reply.elapsedTime,
+      },
+      "request completed",
+    );
+  });
+
   // Health-check route
   app.get("/health", async () => {
     return { ok: true };
   });
+
+  // Task CRUD routes
+  app.register(taskRoutes);
 
   return app;
 }
