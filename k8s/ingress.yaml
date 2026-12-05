@@ -1,0 +1,27 @@
+# todo-demo : Ingress Traefik vers le Service todo-demo:3000.
+#
+# Hôte `todo-demo.local` : valeur par défaut de la carte, à remplacer par le
+# nom de domaine réel avant [DEPLOY] (ex. todo-demo.oscardjahi.com, comme les
+# autres apps). Pas de TLS ici : à ajouter avec cert-manager (websecure) une
+# fois le nom de domaine fixé.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-demo
+  labels:
+    app: todo-demo
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: todo-demo.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: todo-demo
+                port:
+                  number: 3000
