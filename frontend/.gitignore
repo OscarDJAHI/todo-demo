@@ -8,3 +8,5 @@ coverage/
 *.sqlite
 *.db
 .worktrees/
+test-results/
+playwright-report/
