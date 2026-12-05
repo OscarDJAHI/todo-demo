@@ -1,35 +1,10 @@
-# Dependencies
 node_modules/
-
-# Build output
 dist/
-
-# Environment files
-*.env
+coverage/
+*.log
+.env
 .env.*
 !.env.example
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Logs
-*.log
-npm-debug.log*
-
-# SQLite database files
-*.db
 *.sqlite
-*.sqlite3
-
-# Coverage
-coverage/
-
-# Worktrees
+*.db
 .worktrees/
