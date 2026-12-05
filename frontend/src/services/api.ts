@@ -5,8 +5,7 @@ import type { CreateTaskInput, Task, UpdateTaskInput } from '../types/task';
  * Vite relaie /api vers le backend (server.proxy) ; en production, le backend sert
  * le front et l'API sur la même origine. Surchargeable via VITE_API_URL (non secrète).
  */
-export const API_BASE_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+export const API_BASE_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 
 /** Erreur levée quand l'API répond en erreur ou est injoignable. */
 export class ApiError extends Error {
