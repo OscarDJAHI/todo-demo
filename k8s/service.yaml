@@ -1,0 +1,16 @@
+# todo-demo : Service ClusterIP (accès interne, exposé à l'extérieur par l'Ingress Traefik).
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-demo
+  labels:
+    app: todo-demo
+spec:
+  type: ClusterIP
+  selector:
+    app: todo-demo
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
