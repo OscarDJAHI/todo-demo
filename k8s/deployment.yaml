@@ -1,0 +1,101 @@
+# todo-demo : Deployment + ConfigMap (k3s production, mono-nœud).
+#
+# Image : construite localement (docker build) puis importée dans containerd de k3s
+# par Oscar (pas de registre). imagePullPolicy: Never => k3s n'essaie jamais de
+# tirer l'image depuis un registre distant. Le tag `latest` est le placeholder de
+# cette carte ; la livraison [DEPLOY] passera à un tag SHA (todo-demo:<sha>).
+#
+# 1 replica + strategy Recreate : la base SQLite est locale (emptyDir) ; deux pods
+# en parallèle (RollingUpdate) écriraient dans deux bases différentes.
+#
+# Secrets : aucun pour l'instant (pas de secret requis par l'app). Si un secret
+# apparaît, il passera par un ExternalSecret (Vault), jamais en clair ici.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-demo-config
+  labels:
+    app: todo-demo
+data:
+  PORT: "3000"
+  HOST: "0.0.0.0"
+  DB_PATH: "/data/tasks.db"
+  LOG_LEVEL: "info"
+  NODE_ENV: "production"
+  # Plafond du tas V8 sous la limite mémoire du conteneur (512Mi).
+  NODE_OPTIONS: "--max-old-space-size=384"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-demo
+  labels:
+    app: todo-demo
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: todo-demo
+  template:
+    metadata:
+      labels:
+        app: todo-demo
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: todo-demo
+          image: todo-demo:latest
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: todo-demo-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # Base SQLite locale. emptyDir : perdue au redémarrage du pod (voir review).
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
