@@ -12,6 +12,9 @@ RUN npm run build
 
 # --- 2. Build du backend + dépendances de production -----------------------
 FROM node:22-alpine AS backend-build
+# better-sqlite3 (sans prebuild-install) se compile depuis les sources :
+# outils de build uniquement dans ce stage, absents de l'image runtime.
+RUN apk add --no-cache python3 make g++
 WORKDIR /app/backend
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
