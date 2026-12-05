@@ -1,12 +1,13 @@
 import Fastify, { FastifyInstance } from "fastify";
 import { getDatabase, closeDatabase } from "./db/init";
+import { healthPayload } from "./health";
 
 /**
  * Build and configure the Fastify application.
  */
 export function buildApp(): FastifyInstance {
   const app = Fastify({
-    logger: true,
+    logger: { level: process.env.LOG_LEVEL ?? "info" },
   });
 
   // Initialise the database on startup
@@ -21,10 +22,8 @@ export function buildApp(): FastifyInstance {
     app.log.info("Database connection closed");
   });
 
-  // Health-check route
-  app.get("/health", async () => {
-    return { ok: true };
-  });
+  // Health-check route (used by the Docker HEALTHCHECK and k8s probes)
+  app.get("/health", async () => healthPayload());
 
   return app;
 }
