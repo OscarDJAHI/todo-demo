@@ -22,6 +22,20 @@ export function buildApp(): FastifyInstance {
     app.log.info("Database connection closed");
   });
 
+  // Structured request/response logging hook
+  app.addHook("onResponse", async (request, reply) => {
+    app.log.info(
+      {
+        method: request.method,
+        url: request.url,
+        statusCode: reply.statusCode,
+        body: request.body ?? null,
+        responseTime: reply.elapsedTime,
+      },
+      "request completed",
+    );
+  });
+
   // Health-check route
   app.get("/health", async () => {
     return { ok: true };

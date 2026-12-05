@@ -1,17 +1,15 @@
-import { describe, it, before, after } from "node:test";
-import assert from "node:assert/strict";
 import { buildApp } from "./server";
 import type { FastifyInstance } from "fastify";
 
 describe("Server", () => {
   let app: FastifyInstance;
 
-  before(async () => {
+  beforeAll(async () => {
     app = buildApp();
     await app.ready();
   });
 
-  after(async () => {
+  afterAll(async () => {
     await app.close();
   });
 
@@ -21,8 +19,8 @@ describe("Server", () => {
       url: "/health",
     });
 
-    assert.equal(response.statusCode, 200);
-    assert.deepEqual(JSON.parse(response.body), { ok: true });
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ ok: true });
   });
 
   it("GET /unknown returns 404", async () => {
@@ -31,6 +29,6 @@ describe("Server", () => {
       url: "/unknown",
     });
 
-    assert.equal(response.statusCode, 404);
+    expect(response.statusCode).toBe(404);
   });
 });

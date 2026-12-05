@@ -1,19 +1,16 @@
-import { describe, it, before, after, beforeEach } from "node:test";
-import assert from "node:assert/strict";
 import { buildApp } from "../server";
-import { closeDatabase } from "../db/init";
 import type { FastifyInstance } from "fastify";
 import type { Task } from "../models/task";
 
 describe("Tasks CRUD API", () => {
   let app: FastifyInstance;
 
-  before(async () => {
+  beforeAll(async () => {
     app = buildApp();
     await app.ready();
   });
 
-  after(async () => {
+  afterAll(async () => {
     await app.close();
   });
 
@@ -32,14 +29,14 @@ describe("Tasks CRUD API", () => {
         payload: { title: "Buy milk", description: "2% fat" },
       });
 
-      assert.equal(res.statusCode, 201);
+      expect(res.statusCode).toBe(201);
       const body = JSON.parse(res.body) as Task;
-      assert.equal(body.title, "Buy milk");
-      assert.equal(body.description, "2% fat");
-      assert.equal(body.status, "todo");
-      assert.ok(body.id, "should have an id");
-      assert.ok(body.created_at, "should have created_at");
-      assert.ok(body.updated_at, "should have updated_at");
+      expect(body.title).toBe("Buy milk");
+      expect(body.description).toBe("2% fat");
+      expect(body.status).toBe("todo");
+      expect(body.id).toBeTruthy();
+      expect(body.created_at).toBeTruthy();
+      expect(body.updated_at).toBeTruthy();
     });
 
     it("creates a task without description", async () => {
@@ -49,9 +46,9 @@ describe("Tasks CRUD API", () => {
         payload: { title: "Simple task" },
       });
 
-      assert.equal(res.statusCode, 201);
+      expect(res.statusCode).toBe(201);
       const body = JSON.parse(res.body) as Task;
-      assert.equal(body.description, "");
+      expect(body.description).toBe("");
     });
 
     it("returns 400 when title is missing", async () => {
@@ -61,7 +58,7 @@ describe("Tasks CRUD API", () => {
         payload: { description: "No title" },
       });
 
-      assert.equal(res.statusCode, 400);
+      expect(res.statusCode).toBe(400);
     });
 
     it("returns 400 when title is too short", async () => {
@@ -71,7 +68,7 @@ describe("Tasks CRUD API", () => {
         payload: { title: "ab" },
       });
 
-      assert.equal(res.statusCode, 400);
+      expect(res.statusCode).toBe(400);
     });
 
     it("returns 400 when description exceeds 500 characters", async () => {
@@ -81,7 +78,7 @@ describe("Tasks CRUD API", () => {
         payload: { title: "Valid title", description: "x".repeat(501) },
       });
 
-      assert.equal(res.statusCode, 400);
+      expect(res.statusCode).toBe(400);
     });
   });
 
@@ -91,8 +88,8 @@ describe("Tasks CRUD API", () => {
     it("returns an empty list when no tasks exist", async () => {
       const res = await app.inject({ method: "GET", url: "/tasks" });
 
-      assert.equal(res.statusCode, 200);
-      assert.deepEqual(JSON.parse(res.body), []);
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body)).toEqual([]);
     });
 
     it("returns all created tasks", async () => {
@@ -108,9 +105,9 @@ describe("Tasks CRUD API", () => {
       });
 
       const res = await app.inject({ method: "GET", url: "/tasks" });
-      assert.equal(res.statusCode, 200);
+      expect(res.statusCode).toBe(200);
       const tasks = JSON.parse(res.body) as Task[];
-      assert.equal(tasks.length, 2);
+      expect(tasks).toHaveLength(2);
     });
   });
 
@@ -118,7 +115,6 @@ describe("Tasks CRUD API", () => {
 
   describe("PATCH /tasks/:id", () => {
     it("updates a task's title and status", async () => {
-      // Create first
       const created = await app.inject({
         method: "POST",
         url: "/tasks",
@@ -132,11 +128,11 @@ describe("Tasks CRUD API", () => {
         payload: { title: "Updated title", status: "done" },
       });
 
-      assert.equal(res.statusCode, 200);
+      expect(res.statusCode).toBe(200);
       const updated = JSON.parse(res.body) as Task;
-      assert.equal(updated.title, "Updated title");
-      assert.equal(updated.status, "done");
-      assert.equal(updated.id, task.id);
+      expect(updated.title).toBe("Updated title");
+      expect(updated.status).toBe("done");
+      expect(updated.id).toBe(task.id);
     });
 
     it("returns 404 for non-existent task", async () => {
@@ -146,7 +142,7 @@ describe("Tasks CRUD API", () => {
         payload: { title: "Nope" },
       });
 
-      assert.equal(res.statusCode, 404);
+      expect(res.statusCode).toBe(404);
     });
 
     it("returns 400 when title is too short", async () => {
@@ -163,7 +159,27 @@ describe("Tasks CRUD API", () => {
         payload: { title: "ab" },
       });
 
-      assert.equal(res.statusCode, 400);
+      expect(res.statusCode).toBe(400);
+    });
+
+    it("returns 400 when description is null (not 500)", async () => {
+      const created = await app.inject({
+        method: "POST",
+        url: "/tasks",
+        payload: { title: "Valid task" },
+      });
+      const task = JSON.parse(created.body) as Task;
+
+      const res = await app.inject({
+        method: "PATCH",
+        url: `/tasks/${task.id}`,
+        payload: { description: null },
+      });
+
+      expect(res.statusCode).toBe(400);
+      const body = JSON.parse(res.body);
+      expect(body.errors).toBeDefined();
+      expect(body.errors[0].field).toBe("description");
     });
   });
 
@@ -182,12 +198,12 @@ describe("Tasks CRUD API", () => {
         method: "DELETE",
         url: `/tasks/${task.id}`,
       });
-      assert.equal(res.statusCode, 204);
+      expect(res.statusCode).toBe(204);
 
       // Verify it's gone
       const list = await app.inject({ method: "GET", url: "/tasks" });
       const tasks = JSON.parse(list.body) as Task[];
-      assert.equal(tasks.length, 0);
+      expect(tasks).toHaveLength(0);
     });
 
     it("returns 404 for non-existent task", async () => {
@@ -196,7 +212,7 @@ describe("Tasks CRUD API", () => {
         url: "/tasks/non-existent-uuid",
       });
 
-      assert.equal(res.statusCode, 404);
+      expect(res.statusCode).toBe(404);
     });
   });
 
@@ -216,10 +232,10 @@ describe("Tasks CRUD API", () => {
       });
 
       const res = await app.inject({ method: "DELETE", url: "/tasks/all" });
-      assert.equal(res.statusCode, 204);
+      expect(res.statusCode).toBe(204);
 
       const list = await app.inject({ method: "GET", url: "/tasks" });
-      assert.deepEqual(JSON.parse(list.body), []);
+      expect(JSON.parse(list.body)).toEqual([]);
     });
   });
 });

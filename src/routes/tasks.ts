@@ -1,5 +1,5 @@
 import { FastifyInstance } from "fastify";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
 import { getDatabase, resetDatabase } from "../db/init";
 import type { Task } from "../models/task";
 import { validateCreateTask, validateUpdateTask } from "../utils/validation";
@@ -25,7 +25,7 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
       const body = request.body as { title: string; description?: string };
       const now = new Date().toISOString();
       const task: Task = {
-        id: uuidv4(),
+        id: randomUUID(),
         title: body.title.trim(),
         description: body.description ?? "",
         status: "todo",

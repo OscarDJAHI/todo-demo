@@ -81,9 +81,9 @@ export function validateUpdateTask(body: unknown): ValidationError[] {
     }
   }
 
-  // description: optional, string, <= 500
-  if (b.description !== undefined && b.description !== null) {
-    if (typeof b.description !== "string") {
+  // description: optional, but if present must be a string <= 500 chars (null rejected)
+  if (b.description !== undefined) {
+    if (b.description === null || typeof b.description !== "string") {
       errors.push({
         field: "description",
         message: "Description must be a string",
