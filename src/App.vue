@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Composant racine minimal du frontend Todo Demo.
+// Composant racine du frontend Todo Demo.
+import TaskForm from './components/TaskForm.vue';
 </script>
 
 <template>
@@ -7,6 +8,7 @@
     <h1>Todo Demo</h1>
   </header>
   <main>
-    <p>Application de démonstration : la liste de tâches arrivera dans une prochaine carte.</p>
+    <TaskForm />
+    <p>La liste des tâches arrivera dans une prochaine carte.</p>
   </main>
 </template>
