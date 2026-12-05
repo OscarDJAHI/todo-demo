@@ -28,7 +28,9 @@ describe("Database", () => {
     const info = insert.run("test-item");
     assert.equal(info.changes, 1);
 
-    const row = db.prepare("SELECT name FROM test_items WHERE id = ?").get(info.lastInsertRowid) as { name: string };
+    const row = db
+      .prepare("SELECT name FROM test_items WHERE id = ?")
+      .get(info.lastInsertRowid) as { name: string };
     assert.equal(row.name, "test-item");
 
     closeDatabase();

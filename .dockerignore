@@ -1,0 +1,33 @@
+# Dépendances et sorties de build (reconstruites dans l'image)
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+
+# Historique et outils locaux
+.git
+.github
+.worktrees
+.vscode
+.idea
+
+# Secrets et environnements réels : jamais dans le contexte de build
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+
+# Bases de données locales et logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+npm-debug.log*
+
+# Divers
+Dockerfile
+.dockerignore
+**/.DS_Store

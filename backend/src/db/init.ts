@@ -13,7 +13,7 @@ export function getDatabase(): Database.Database {
 
   const isProduction = process.env.NODE_ENV === "production";
   const dbPath = isProduction
-    ? process.env.DATABASE_PATH ?? "./data/todo.db"
+    ? (process.env.DATABASE_PATH ?? "./data/todo.db")
     : ":memory:";
 
   db = new Database(dbPath);

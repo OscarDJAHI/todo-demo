@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, type-check, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run type-check
+      - run: npm test
+      - run: npm run build
+
+  frontend:
+    name: Frontend (lint, type-check, format, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run type-check
+      - run: npx prettier --check .
+      - run: npm run build
+
+  docker:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    # Image construite et testée localement dans le runner : aucun push
+    # vers un registre (ni Docker Hub, ni autre), aucun secret requis.
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t todo-demo:ci .
+      - name: Run and check /health
+        run: |
+          docker run -d --name todo-demo-ci -p 3000:3000 todo-demo:ci
+          for i in $(seq 1 15); do
+            if curl -fsS http://localhost:3000/health; then
+              echo "healthy"
+              docker rm -f todo-demo-ci
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs todo-demo-ci || true
+          docker rm -f todo-demo-ci || true
+          exit 1
