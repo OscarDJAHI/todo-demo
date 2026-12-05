@@ -27,15 +27,14 @@ FROM node:22-alpine AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
     HOST=0.0.0.0 \
-    DATABASE_PATH=/app/data/todo.db
+    DB_PATH=/tmp/tasks.db \
+    LOG_LEVEL=info
 WORKDIR /app
 
 COPY --from=backend-build --chown=node:node /app/backend/dist ./dist
 COPY --from=backend-build --chown=node:node /app/backend/node_modules ./node_modules
 COPY --from=backend-build --chown=node:node /app/backend/package.json ./package.json
 COPY --from=frontend-build --chown=node:node /app/frontend/dist ./public
-
-RUN mkdir -p /app/data && chown node:node /app/data
 
 USER node
 EXPOSE 3000

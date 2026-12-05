@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildApp } from "../server";
 import type { FastifyInstance } from "fastify";
 import type { Task } from "../models/task";
+import { getDatabase } from "../db/init";
 
 describe("Tasks CRUD API", () => {
   let app: FastifyInstance;
@@ -16,9 +17,10 @@ describe("Tasks CRUD API", () => {
     await app.close();
   });
 
-  // Reset data between tests
-  beforeEach(async () => {
-    await app.inject({ method: "DELETE", url: "/api/tasks/all" });
+  // Reset data between tests by clearing the tasks table directly
+  beforeEach(() => {
+    const db = getDatabase();
+    db.exec("DELETE FROM tasks");
   });
 
   // ─── POST /api/tasks ────────────────────────────────────────────────
@@ -215,29 +217,6 @@ describe("Tasks CRUD API", () => {
       });
 
       assert.equal(res.statusCode, 404);
-    });
-  });
-
-  // ─── Special :id = "all" ───────────────────────────────────────
-
-  describe("DELETE /api/tasks/all (reset)", () => {
-    it("clears all tasks from the database", async () => {
-      await app.inject({
-        method: "POST",
-        url: "/api/tasks",
-        payload: { title: "Task A" },
-      });
-      await app.inject({
-        method: "POST",
-        url: "/api/tasks",
-        payload: { title: "Task B" },
-      });
-
-      const res = await app.inject({ method: "DELETE", url: "/api/tasks/all" });
-      assert.equal(res.statusCode, 204);
-
-      const list = await app.inject({ method: "GET", url: "/api/tasks" });
-      assert.deepEqual(JSON.parse(list.body), []);
     });
   });
 });

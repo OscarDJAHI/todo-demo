@@ -1,6 +1,7 @@
 import Fastify, { FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import { getDatabase, closeDatabase } from "./db/init";
+import { healthPayload } from "./health";
 import { taskRoutes } from "./routes/tasks";
 
 /**
@@ -8,7 +9,7 @@ import { taskRoutes } from "./routes/tasks";
  */
 export function buildApp(): FastifyInstance {
   const app = Fastify({
-    logger: true,
+    logger: { level: process.env.LOG_LEVEL ?? "info" },
   });
 
   // CORS – allow the frontend origin in dev (default http://localhost:5173)
@@ -30,24 +31,21 @@ export function buildApp(): FastifyInstance {
     app.log.info("Database connection closed");
   });
 
-  // Structured request/response logging hook
+  // Structured request/response logging hook (no body – avoid leaking user data)
   app.addHook("onResponse", async (request, reply) => {
     app.log.info(
       {
         method: request.method,
         url: request.url,
         statusCode: reply.statusCode,
-        body: request.body ?? null,
         responseTime: reply.elapsedTime,
       },
       "request completed",
     );
   });
 
-  // Health-check route
-  app.get("/health", async () => {
-    return { ok: true };
-  });
+  // Health-check route (used by the Docker HEALTHCHECK and k8s probes)
+  app.get("/health", async () => healthPayload());
 
   // Task CRUD routes
   app.register(taskRoutes);

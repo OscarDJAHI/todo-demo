@@ -15,14 +15,16 @@ describe("Server", () => {
     await app.close();
   });
 
-  it("GET /health returns { ok: true }", async () => {
+  it("GET /health returns { status: 'ok', timestamp }", async () => {
     const response = await app.inject({
       method: "GET",
       url: "/health",
     });
 
     assert.equal(response.statusCode, 200);
-    assert.deepEqual(JSON.parse(response.body), { ok: true });
+    const body = JSON.parse(response.body) as { status: string; timestamp: string };
+    assert.equal(body.status, "ok");
+    assert.ok(!Number.isNaN(Date.parse(body.timestamp)), "timestamp must be ISO 8601");
   });
 
   it("GET /unknown returns 404", async () => {

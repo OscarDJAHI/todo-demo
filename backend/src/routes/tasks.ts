@@ -1,6 +1,6 @@
 import { FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
-import { getDatabase, resetDatabase } from "../db/init";
+import { getDatabase } from "../db/init";
 import type { Task } from "../models/task";
 import { validateCreateTask, validateUpdateTask } from "../utils/validation";
 
@@ -16,7 +16,7 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
       const errors = validateCreateTask(request.body);
       if (errors.length > 0) {
         app.log.warn(
-          { errors, body: request.body },
+          { errors },
           "Validation failed on POST /api/tasks",
         );
         return reply.status(400).send({ errors });
@@ -39,7 +39,7 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
          VALUES (@id, @title, @description, @status, @created_at, @updated_at)`,
       ).run(task);
 
-      app.log.info({ task }, "Task created");
+      app.log.info({ taskId: task.id }, "Task created");
       return reply.status(201).send(task);
     } catch (err) {
       app.log.error(err, "Error in POST /api/tasks");
@@ -66,23 +66,15 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
 
   /**
    * PATCH /api/tasks/:id – Update a task (partial update).
-   * :id accepts a UUID. The special value "all" resets the DB (dev-only).
    */
   app.patch("/api/tasks/:id", async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
 
-      // Dev helper: PATCH /api/tasks/all resets the DB
-      if (id === "all") {
-        resetDatabase();
-        app.log.info("Database reset via PATCH /api/tasks/all");
-        return reply.status(200).send({ message: "Database reset" });
-      }
-
       const errors = validateUpdateTask(request.body);
       if (errors.length > 0) {
         app.log.warn(
-          { errors, body: request.body },
+          { errors },
           "Validation failed on PATCH /api/tasks/:id",
         );
         return reply.status(400).send({ errors });
@@ -115,7 +107,7 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
          WHERE id = @id`,
       ).run(updated);
 
-      app.log.info({ task: updated }, "Task updated");
+      app.log.info({ taskId: updated.id }, "Task updated");
       return reply.status(200).send(updated);
     } catch (err) {
       app.log.error(err, "Error in PATCH /api/tasks/:id");
@@ -125,18 +117,10 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
 
   /**
    * DELETE /api/tasks/:id – Delete a task.
-   * :id accepts a UUID. The special value "all" resets the DB (dev-only).
    */
   app.delete("/api/tasks/:id", async (request, reply) => {
     try {
       const { id } = request.params as { id: string };
-
-      // Dev helper: DELETE /api/tasks/all resets the DB
-      if (id === "all") {
-        resetDatabase();
-        app.log.info("Database reset via DELETE /api/tasks/all");
-        return reply.status(204).send();
-      }
 
       const db = getDatabase();
       const result = db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
