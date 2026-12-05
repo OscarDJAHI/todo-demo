@@ -5,6 +5,47 @@ import type { FastifyInstance } from "fastify";
 import type { Task } from "../models/task";
 import { getDatabase } from "../db/init";
 
+describe("CORS configuration", () => {
+  let app: FastifyInstance;
+
+  before(async () => {
+    app = buildApp();
+    await app.ready();
+  });
+
+  after(async () => {
+    await app.close();
+  });
+
+  it("returns access-control-allow-origin for allowed origin", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/tasks",
+      headers: { origin: "http://localhost:5173" },
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(
+      res.headers["access-control-allow-origin"],
+      "http://localhost:5173",
+    );
+  });
+
+  it("does not return access-control-allow-origin for foreign origin", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/tasks",
+      headers: { origin: "http://evil.example.com" },
+    });
+
+    assert.equal(res.statusCode, 200);
+    assert.notEqual(
+      res.headers["access-control-allow-origin"],
+      "http://evil.example.com",
+    );
+  });
+});
+
 describe("Tasks CRUD API", () => {
   let app: FastifyInstance;
 
