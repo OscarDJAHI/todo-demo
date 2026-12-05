@@ -5,8 +5,8 @@ import vue from '@vitejs/plugin-vue';
 
 // Frontend Vue 3 : serveur de dev sur :5173, build de production dans dist/
 // (servi ensuite par le backend).
-// En dev, les appels à /api/... sont relayés vers le backend (:3000)
-// Le préfixe /api est préservé, puisque le backend sert /api/tasks (et non /tasks).
+// En dev, les appels relatifs /api/... sont relayés vers le backend (:3000)
+// en retirant le préfixe /api.
 export default defineConfig({
   plugins: [vue()],
   test: {
@@ -25,6 +25,7 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
   },
