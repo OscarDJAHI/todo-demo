@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, createTask } from './api';
+import { ApiError, createTask, deleteTask, getTasks, updateTask } from './api';
 
 const createdTask = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -60,5 +60,61 @@ describe('createTask', () => {
 
     await expect(promise).rejects.toBeInstanceOf(ApiError);
     await expect(promise).rejects.toMatchObject({ status: null });
+  });
+});
+
+describe('getTasks / updateTask / deleteTask', () => {
+  it('getTasks envoie un GET /tasks et renvoie le tableau', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse([createdTask], 200));
+
+    const tasks = await getTasks(fetchFn);
+
+    expect(tasks).toEqual([createdTask]);
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/tasks$/);
+    expect(init.method).toBe('GET');
+  });
+
+  it('updateTask envoie un PATCH JSON sur /tasks/{id}', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ ...createdTask, status: 'done' }, 200));
+
+    const task = await updateTask(createdTask.id, { status: 'done' }, fetchFn);
+
+    expect(task.status).toBe('done');
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(new RegExp(`/tasks/${createdTask.id}$`));
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body as string)).toEqual({ status: 'done' });
+  });
+
+  it('updateTask lève une ApiError avec le message serveur (400)', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ errors: ['Title must be at least 3 characters'] }, 400));
+
+    await expect(updateTask(createdTask.id, { title: 'ab' }, fetchFn)).rejects.toMatchObject({
+      status: 400,
+      message: 'Title must be at least 3 characters',
+    });
+  });
+
+  it('deleteTask envoie un DELETE et accepte la réponse 204', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+
+    await expect(deleteTask(createdTask.id, fetchFn)).resolves.toBeUndefined();
+    const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(new RegExp(`/tasks/${createdTask.id}$`));
+    expect(init.method).toBe('DELETE');
+  });
+
+  it('deleteTask lève une ApiError (404) si la tâche est introuvable', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse({ error: 'Task not found' }, 404));
+
+    await expect(deleteTask(createdTask.id, fetchFn)).rejects.toMatchObject({
+      status: 404,
+      message: 'Task not found',
+    });
   });
 });

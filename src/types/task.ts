@@ -13,3 +13,10 @@ export interface CreateTaskInput {
   title: string;
   description?: string;
 }
+
+/** Données envoyées à PATCH /tasks/{id} : mise à jour partielle. */
+export interface UpdateTaskInput {
+  title?: string;
+  description?: string;
+  status?: Task['status'];
+}
