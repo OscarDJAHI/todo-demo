@@ -67,7 +67,7 @@ async function onSubmit(): Promise<void> {
           required
           aria-required="true"
           :aria-invalid="titleError ? 'true' : 'false'"
-          aria-describedby="task-title-error"
+          :aria-describedby="titleError ? 'task-title-error' : undefined"
         />
         <p v-if="titleError" id="task-title-error" class="field-error" role="alert">
           {{ titleError }}

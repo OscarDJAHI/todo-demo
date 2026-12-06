@@ -38,6 +38,20 @@ describe('TaskForm', () => {
     expect(wrapper.find('#task-title').attributes('aria-invalid')).toBe('true');
   });
 
+  it('ne pose aria-describedby que lorsqu’une erreur de titre est affichée', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const wrapper = mount(TaskForm);
+
+    // Pas d'erreur : l'attribut ne doit pas référencer un élément absent du DOM.
+    expect(wrapper.find('#task-title').attributes('aria-describedby')).toBeUndefined();
+
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.find('#task-title').attributes('aria-describedby')).toBe('task-title-error');
+    expect(wrapper.find('#task-title-error').exists()).toBe(true);
+  });
+
   it('considère un titre composé d’espaces comme vide', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
